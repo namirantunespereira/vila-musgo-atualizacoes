@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vila Musgo">
+    <meta name="theme-color" content="#2a1f33">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="TemplateData/icone.png">
+    <link rel="icon" href="TemplateData/icone.png">
+    <title>Vila Musgo</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #2a1f33;
+                   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+      #unity-canvas { position: fixed; top: env(safe-area-inset-top); left: env(safe-area-inset-left); display: block; background: #2a1f33; outline: none;
+                      width: calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right));
+                      height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+                      height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+      .tela { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+              background: #2a1f33; color: #f2ecff; font-family: "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif; text-align: center; }
+      .titulo { font-size: 44px; font-weight: 800; letter-spacing: 1px; margin-bottom: 26px; color: #d9cbff;
+                text-shadow: 0 4px 0 #1a1220; }
+      .logo { width: min(72vw, 640px); max-height: 52vh; object-fit: contain; margin-bottom: 18px; }
+      .barra { width: min(60vw, 420px); height: 18px; border: 3px solid #b399e6; border-radius: 6px; background: #3d2e4a; overflow: hidden; }
+      .barra div { width: 0%; height: 100%; background: #b399e6; transition: width 0.2s; }
+      .aviso { margin-top: 18px; font-size: 17px; opacity: 0.85; max-width: 80vw; line-height: 1.4; }
+      #girar { display: none; z-index: 10; }
+      #atalho { display: none; z-index: 5; padding: 0 8vw; }
+      #atalho .passos { font-size: 20px; line-height: 1.7; max-width: 640px; }
+      #atalho b { color: #d9cbff; }
+      #atalho button { margin-top: 26px; font: inherit; font-size: 18px; font-weight: 700; color: #2a1f33; background: #b399e6;
+                       border: 0; border-radius: 10px; padding: 12px 28px; }
+      #girar .icone { font-size: 64px; margin-bottom: 12px; }
+      @media (orientation: portrait) and (pointer: coarse) { #girar { display: flex; } }
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="carregando" class="tela">
+      <img class="logo" src="TemplateData/logo.png" alt="Vila Musgo">
+      <div class="barra"><div id="progresso"></div></div>
+      <div class="aviso" id="mensagem">Carregando a vila…</div>
+    </div>
+    <div id="atalho" class="tela">
+      <div class="titulo">Jogue em tela cheia</div>
+      <div class="passos">No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta) e depois em <b>Adicionar à Tela de Início</b>.<br>
+        Depois, abra a Vila Musgo pelo ícone do cogumelo: o jogo ocupa a tela toda e o progresso fica guardado.</div>
+      <button id="aqui">Jogar aqui mesmo</button>
+    </div>
+    <div id="girar" class="tela">
+      <div class="icone">⟳</div>
+      <div class="titulo">Gire o celular</div>
+      <div class="aviso">A Vila Musgo é jogada com o celular deitado.</div>
+    </div>
+    <script src="Build/12dc52bc43cc301d372a0533f29b44f8.loader.js"></script>
+    <script>
+      var mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      // iPhone no Safari (fora do atalho de tela inicial): as barras do navegador nao somem, entao ensina o atalho
+      var atalho = mobile && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && !navigator.standalone
+                   && !window.matchMedia("(display-mode: standalone)").matches && !window.matchMedia("(display-mode: fullscreen)").matches;
+      if (atalho) {
+        document.getElementById("atalho").style.display = "flex";
+        document.getElementById("aqui").onclick = function () { document.getElementById("atalho").style.display = "none"; };
+      }
+      // Android (Chrome e outros): o navegador deixa entrar em tela cheia, mas so depois de um toque.
+      // A cada toque fora da tela cheia, entra de novo e trava o celular deitado.
+      var raiz = document.documentElement;
+      var pedirTelaCheia = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+      if (mobile && pedirTelaCheia && !navigator.standalone) {
+        var entrar = function () {
+          if (document.fullscreenElement || document.webkitFullscreenElement) return;
+          try {
+            var r = pedirTelaCheia.call(raiz, { navigationUI: "hide" });
+            var travar = function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(function () {}); };
+            if (r && r.then) r.then(travar).catch(function () {}); else travar();
+          } catch (e) {}
+        };
+        window.addEventListener("touchend", entrar, true);
+        window.addEventListener("click", entrar, true);
+      }
+      // nitidez ate 2 pixels por ponto (o iPhone tem 3; com 1,5 a imagem ficava embacada; 3 esquentaria mais)
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // pede ao navegador para nao apagar o save sozinho quando faltar espaco
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+      createUnityInstance(document.querySelector("#unity-canvas"), {
+        arguments: [],
+        dataUrl: "Build/54c2e215f39db2f0de7bc4e12279d418.data.unityweb",
+        frameworkUrl: "Build/1c80973a36479bfbd6aefc592c6f7a52.framework.js.unityweb",
+        codeUrl: "Build/96257c5668c8db6601a315e7d52f3cd5.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "Vila Musgo",
+        productName: "Vila Musgo",
+        productVersion: "1.47",
+        devicePixelRatio: dpr,
+        // grava o save (persistentDataPath) no IndexedDB a cada arquivo fechado; sem isso ele so ficava na memoria
+        // da pagina e sumia ao fechar o Safari
+        autoSyncPersistentDataPath: true,
+      }, function (p) {
+        document.getElementById("progresso").style.width = Math.round(p * 100) + "%";
+      }).then(function () {
+        document.getElementById("carregando").style.display = "none";
+      }).catch(function (message) {
+        document.getElementById("mensagem").textContent = "Não deu para abrir o jogo neste navegador: " + message;
+      });
+    </script>
+  </body>
+</html>
